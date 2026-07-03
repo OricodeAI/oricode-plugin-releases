@@ -1,0 +1,11 @@
+# Working artifacts — never commit raw distributables to git.
+# The plugin zip is published as a GitHub Release ASSET (not a repo file),
+# so it should not appear in `git status`. Keep the repo tiny.
+*.zip
+*.exe
+*.jar
+
+# Local scratch during release prep.
+staging/
+tmp/
+node_modules/
