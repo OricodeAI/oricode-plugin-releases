@@ -71,7 +71,7 @@ Without the SDK the plugin still boots; only the RFC transport path is disabled.
 
 ## Demo
 
-90-second full-stack demo: https://youtube.com/shorts/szJGf-0WtTc
+90-second full-stack demo: https://youtube.com/shorts/UuviNwULC9A
 
 Builds 9 ABAP objects (table, CDS root + projection view, BDEF root + projection,
 behavior implementation class, service definition, service binding, seed runner)
@@ -88,7 +88,7 @@ See **[Releases](https://github.com/OricodeAI/oricode-plugin-releases/releases)*
 - Homepage: https://oricode.ai
 - VS Code Marketplace listing: https://marketplace.visualstudio.com/items?itemName=OricodeAI.oricode-ai
 - Eclipse Marketplace listing: https://marketplace.eclipse.org/content/oricode-ai-sap-abap
-- Demo video: https://youtube.com/shorts/szJGf-0WtTc
+- Demo video: https://youtube.com/shorts/UuviNwULC9A
 
 ## Security posture
 
