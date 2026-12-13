@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+   <feature id="com.oricode.eclipse.ai.feature">
+      <category name="oricode"/>
+   </feature>
+   <category-def name="oricode" label="Oricode AI">
+      <description>Oricode AI - AI assistant for SAP development and customizing in Eclipse ADT.</description>
+   </category-def>
+</site>

@@ -1,0 +1,122 @@
+name: Publish p2 update site
+
+# Every published GitHub Release rebuilds the Eclipse update site from that
+# release's bundle (oricode-plugin-bundle.zip -> com.oricode.eclipse.ai_<ver>.jar)
+# and deploys it to GitHub Pages. Eclipse (and the Eclipse Marketplace
+# "Drag to Install" button) install from the Pages URL:
+#   https://oricodeai.github.io/oricode-plugin-releases/
+#
+# Manual run: Actions -> Publish p2 update site -> Run workflow.
+#   tag    = release tag to build from (default: the latest release)
+#   deploy = false builds the site and uploads it as a workflow artifact only.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build from (empty = latest release)'
+        required: false
+        default: ''
+      deploy:
+        description: 'Deploy to GitHub Pages (false = build + artifact only)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p2-pages
+  cancel-in-progress: false
+
+env:
+  EPP_URL: https://download.eclipse.org/technology/epp/downloads/release/2025-12/R/eclipse-java-2025-12-R-linux-gtk-x86_64.tar.gz
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.jar.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download the release bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+        run: |
+          mkdir -p dl
+          if [ -n "$TAG" ]; then
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p 'oricode-plugin-bundle.zip' -D dl
+          else
+            gh release download --repo "$GITHUB_REPOSITORY" -p 'oricode-plugin-bundle.zip' -D dl
+          fi
+          unzip -q -o dl/oricode-plugin-bundle.zip -d dl/bundle
+          ls -l dl/bundle
+
+      - name: Locate the plugin jar
+        id: jar
+        run: |
+          JAR=$(ls dl/bundle/com.oricode.eclipse.ai_*.jar | head -1)
+          [ -n "$JAR" ] || { echo "no plugin jar in the bundle" >&2; exit 1; }
+          VER=$(unzip -p "$JAR" META-INF/MANIFEST.MF | tr -d '\r' | sed -n 's/^Bundle-Version: *//p' | head -1)
+          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Building p2 site for $JAR (version $VER)"
+
+      - name: Cache Eclipse (provides the p2 publisher)
+        id: cache-eclipse
+        uses: actions/cache@v4
+        with:
+          path: eclipse
+          key: eclipse-epp-java-2025-12
+
+      - name: Download Eclipse
+        if: steps.cache-eclipse.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o eclipse.tar.gz "$EPP_URL"
+          tar -xzf eclipse.tar.gz
+          rm eclipse.tar.gz
+          ls eclipse/plugins | grep -c 'equinox.p2.publisher'
+
+      - name: Build the p2 repository
+        env:
+          ECLIPSE_HOME: ${{ github.workspace }}/eclipse
+          P2_CONFIG_DIR: ${{ runner.temp }}/p2cfg
+        run: |
+          mkdir -p "$P2_CONFIG_DIR"
+          bash p2/build-p2.sh "${{ steps.jar.outputs.jar }}" site
+
+      - name: Upload the site (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-site-${{ steps.jar.outputs.version }}
+          path: site
+          retention-days: 14
+
+      - name: Upload Pages artifact
+        if: github.event_name == 'release' || github.event.inputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.event_name == 'release' || github.event.inputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

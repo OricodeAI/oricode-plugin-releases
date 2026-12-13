@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="com.oricode.eclipse.ai.feature"
+      label="Oricode AI - SAP Development and Customizing Assistant"
+      version="@VERSION@"
+      provider-name="Oricode AI">
+
+   <description url="https://oricode.ai">
+      Oricode AI is an AI assistant for SAP development and customizing in
+      Eclipse ADT: ABAP classes, CDS views, RAP business objects, Fiori and Vue
+      frontends, plus tables, domains, data elements and IMG configuration.
+      Free to start: 500 credits, no credit card. Create an account at https://oricode.ai.
+   </description>
+
+   <copyright url="https://oricode.ai/terms">
+      Copyright (c) 2026 Oricode AI. All rights reserved.
+   </copyright>
+
+   <license url="https://oricode.ai/terms">
+      Oricode AI is proprietary software. Use is subject to the terms at
+      https://oricode.ai/terms.
+   </license>
+
+   <plugin
+         id="com.oricode.eclipse.ai"
+         download-size="0"
+         install-size="0"
+         version="@VERSION@"
+         unpack="false"/>
+</feature>
